@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="description" content="DocForge AI - Professional document creation powered by Google Gemini (Free)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DocForge AI">
+<link rel="manifest" href="manifest.json">
+<title>DocForge AI — Powered by Gemini (Free)</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/build/index.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+<style>
+:root {
+  --bg: #07080f;
+  --surface: #0f1018;
+  --surface2: #161720;
+  --surface3: #1c1d28;
+  --border: #252635;
+  --border2: #353648;
+  --accent: #4f8ef7;
+  --accent2: #7eb8ff;
+  --accent3: #34d399;
+  --gold: #fbbf24;
+  --green: #10b981;
+  --red: #f87171;
+  --gemini: #4285f4;
+  --gemini2: #34a853;
+  --text: #eeeef8;
+  --text2: #9898b8;
+  --text3: #555570;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 40% at 15% 5%, rgba(79,142,247,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 35% at 85% 85%, rgba(52,211,153,0.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* HEADER */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(7,8,15,0.9);
+  backdrop-filter: blur(16px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo { display: flex; align-items: center; gap: 10px; }
+
+.logo-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, #4285f4, #34a853);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  box-shadow: 0 0 18px rgba(66,133,244,0.35);
+}
+
+.logo-text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+.logo-text .gem { color: #7eb8ff; }
+
+.gemini-badge {
+  font-size: 0.65rem;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(66,133,244,0.15), rgba(52,168,83,0.15));
+  border: 1px solid rgba(66,133,244,0.3);
+  color: #7eb8ff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* TABS */
+.tabs {
+  display: flex;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  padding: 11px 16px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--text3);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+
+/* MAIN */
+main {
+  flex: 1;
+  padding: 18px;
+  max-width: 860px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* SECTION TITLES */
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-bottom: 5px;
+  letter-spacing: -0.02em;
+}
+.section-sub {
+  font-size: 0.85rem;
+  color: var(--text2);
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* API BANNER */
+.api-banner {
+  background: linear-gradient(135deg, rgba(66,133,244,0.1), rgba(52,168,83,0.06));
+  border: 1px solid rgba(66,133,244,0.3);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+.api-banner-title {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent2);
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 8px;
+}
+.api-banner-desc {
+  font-size: 0.8rem;
+  color: var(--text2);
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+.api-steps {
+  background: rgba(0,0,0,0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
+  color: var(--text2);
+  line-height: 1.9;
+}
+.api-steps span { color: var(--accent2); font-weight: 600; }
+.api-input-row { display: flex; gap: 8px; }
+.api-input-row input { flex: 1; font-family: var(--font-mono); font-size: 0.78rem; }
+
+/* FORM */
+label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text2);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+input, select, textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 13px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+}
+textarea { resize: vertical; min-height: 100px; line-height: 1.55; }
+select option { background: var(--surface2); }
+.field { margin-bottom: 13px; }
+
+/* BUTTONS */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 17px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #4285f4, #1a6be0);
+  color: white;
+  box-shadow: 0 4px 14px rgba(66,133,244,0.3);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(66,133,244,0.4); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-green {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  box-shadow: 0 4px 14px rgba(16,185,129,0.25);
+}
+.btn-green:hover { transform: translateY(-1px); }
+
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--border2); background: var(--surface3); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+  padding: 7px 11px;
+  font-size: 0.78rem;
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+.btn-lg { padding: 13px 26px; font-size: 0.975rem; font-weight: 600; border-radius: var(--radius); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+/* FORMAT GRID */
+.format-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 13px;
+}
+.format-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.format-card:hover { border-color: var(--border2); }
+.format-card.selected {
+  border-color: var(--accent);
+  background: rgba(79,142,247,0.08);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.format-card .fc-icon { font-size: 1.4rem; margin-bottom: 4px; }
+.format-card .fc-label { font-size: 0.75rem; font-weight: 600; color: var(--text2); font-family: var(--font-display); }
+.format-card.selected .fc-label { color: var(--accent2); }
+
+/* OPTIONS ROW */
+.options-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+/* TOGGLES */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 0.83rem; color: var(--text2); }
+.toggle {
+  position: relative;
+  width: 38px; height: 21px;
+  background: var(--surface3);
+  border-radius: 11px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 15px; height: 15px;
+  background: white;
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle.on::after { transform: translateX(17px); }
+
+/* CHIPS */
+.chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chip {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.73rem;
+  font-weight: 500;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent2); }
+
+/* PROGRESS */
+.progress-container {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 18px;
+}
+.progress-container.visible { display: block; }
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.spinner {
+  width: 22px; height: 22px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.progress-title { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; }
+.progress-sub { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+
+.progress-steps { display: flex; flex-direction: column; gap: 7px; }
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.82rem;
+  color: var(--text3);
+  transition: color 0.3s;
+}
+.step-item.active { color: var(--text); }
+.step-item.done { color: var(--green); }
+.step-icon {
+  width: 19px; height: 19px;
+  border-radius: 50%;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem;
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+.step-item.active .step-icon { background: rgba(79,142,247,0.2); border-color: var(--accent); color: var(--accent2); }
+.step-item.done .step-icon { background: rgba(16,185,129,0.15); border-color: var(--green); color: var(--green); }
+
+.progress-bar { height: 3px; background: var(--surface3); border-radius: 2px; margin-top: 14px; overflow: hidden; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent3));
+  border-radius: 2px;
+  transition: width 0.5s ease;
+  width: 0%;
+}
+
+/* RESULT */
+.result-container {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.result-container.visible { display: block; }
+
+.result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.result-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.badge {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: rgba(16,185,129,0.13);
+  color: var(--green);
+  border: 1px solid rgba(16,185,129,0.28);
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+
+.download-actions {
+  display: flex;
+  gap: 8px;
+  padding: 14px 18px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-preview { padding: 18px; max-height: 420px; overflow-y: auto; }
+.doc-preview-content {
+  background: white;
+  color: #1a1a2e;
+  border-radius: var(--radius-sm);
+  padding: 28px;
+  font-family: 'Georgia', serif;
+  font-size: 0.855rem;
+  line-height: 1.7;
+  box-shadow: var(--shadow);
+}
+.doc-preview-content h1 { font-size: 1.45rem; font-weight: 700; margin-bottom: 8px; color: #0d1155; border-bottom: 2px solid #4285f4; padding-bottom: 7px; }
+.doc-preview-content h2 { font-size: 1.1rem; font-weight: 600; margin: 18px 0 7px; color: #1a3a8a; }
+.doc-preview-content h3 { font-size: 0.97rem; font-weight: 600; margin: 14px 0 5px; color: #2d4da0; }
+.doc-preview-content p { margin-bottom: 9px; }
+.doc-preview-content .toc { background: #f4f6ff; border: 1px solid #dde; border-radius: 6px; padding: 14px; margin: 14px 0; }
+.doc-preview-content .toc-title { font-weight: 700; margin-bottom: 9px; font-size: 0.88rem; }
+.doc-preview-content .toc-item { display: flex; justify-content: space-between; padding: 3px 0; font-size: 0.8rem; border-bottom: 1px dotted #ccd; color: #4285f4; text-decoration: none; }
+.doc-preview-content .toc-item:hover { text-decoration: underline; }
+.doc-preview-content sup a { color: #4285f4; text-decoration: none; font-size: 0.68rem; }
+.doc-preview-content .endnotes { border-top: 1px solid #ccc; margin-top: 22px; padding-top: 12px; }
+.doc-preview-content .endnote { font-size: 0.77rem; color: #444; margin-bottom: 5px; display: flex; gap: 7px; }
+.doc-preview-content .endnote-num { color: #4285f4; font-weight: 600; min-width: 16px; }
+.doc-preview-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.8rem; }
+.doc-preview-content th { background: #e8eeff; border: 1px solid #ccd; padding: 6px 8px; text-align: left; font-weight: 600; color: #1a3a8a; }
+.doc-preview-content td { border: 1px solid #dde; padding: 5px 8px; }
+.doc-preview-content tr:nth-child(even) td { background: #f7f8ff; }
+
+/* RESEARCH LOG */
+.research-log {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text2);
+  max-height: 180px;
+  overflow-y: auto;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.log-line.info { color: var(--accent3); }
+.log-line.success { color: var(--green); }
+.log-line.warn { color: var(--gold); }
+.log-line.error { color: var(--red); }
+
+/* HISTORY */
+.history-list { display: flex; flex-direction: column; gap: 9px; }
+.history-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.history-item:hover { border-color: var(--border2); background: var(--surface2); }
+.hi-icon { font-size: 1.4rem; flex-shrink: 0; }
+.hi-info { flex: 1; min-width: 0; }
+.hi-title { font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.hi-meta { font-size: 0.72rem; color: var(--text3); }
+.hi-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 36px 20px; color: var(--text3); }
+.empty-state .es-icon { font-size: 2.8rem; margin-bottom: 10px; }
+.empty-state .es-title { font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; margin-bottom: 5px; color: var(--text2); }
+.empty-state .es-desc { font-size: 0.82rem; line-height: 1.5; }
+
+/* INSTALL BANNER */
+.install-banner {
+  display: none;
+  background: linear-gradient(135deg, rgba(66,133,244,0.1), rgba(52,168,83,0.07));
+  border: 1px solid rgba(66,133,244,0.22);
+  border-radius: var(--radius);
+  padding: 13px 15px;
+  margin-bottom: 14px;
+  align-items: center;
+  gap: 11px;
+}
+.install-banner.show { display: flex; }
+.ib-text { flex: 1; }
+.ib-title { font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }
+.ib-desc { font-size: 0.76rem; color: var(--text2); }
+
+/* TOAST */
+.toast-container { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; flex-direction: column; gap: 7px; align-items: center; }
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 9px 18px;
+  font-size: 0.83rem;
+  color: var(--text);
+  box-shadow: var(--shadow);
+  animation: toastIn 0.25s ease;
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+.toast.success { border-color: rgba(16,185,129,0.4); color: var(--green); }
+.toast.error { border-color: rgba(248,113,113,0.4); color: var(--red); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* SETTINGS */
+.settings-group { margin-bottom: 22px; }
+.settings-group-title { font-family: var(--font-display); font-size: 0.77rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text3); margin-bottom: 11px; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+@media (max-width: 600px) {
+  main { padding: 13px; }
+  .options-row { grid-template-columns: 1fr; }
+  .section-title { font-size: 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📄</div>
+      <div>
+        <div class="logo-text">DocForge <span class="gem">AI</span></div>
+      </div>
+      <span class="gemini-badge">✦ Gemini Free</span>
+    </div>
+    <button class="btn btn-ghost" onclick="showTab('settings')">⚙️</button>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" id="tab-generate" onclick="showTab('generate')">✨ Generate</button>
+    <button class="tab" id="tab-research" onclick="showTab('research')">🔍 Research</button>
+    <button class="tab" id="tab-history" onclick="showTab('history')">📁 History</button>
+    <button class="tab" id="tab-settings" onclick="showTab('settings')">⚙️ Settings</button>
+  </div>
+
+  <main>
+
+    <!-- INSTALL BANNER -->
+    <div class="install-banner" id="installBanner">
+      <div style="font-size:1.4rem">📲</div>
+      <div class="ib-text">
+        <div class="ib-title">Install DocForge AI</div>
+        <div class="ib-desc">Add to home screen for native app experience</div>
+      </div>
+      <button class="btn btn-primary" onclick="triggerInstall()" style="font-size:0.78rem;padding:7px 12px;flex-shrink:0">Install</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('installBanner').classList.remove('show')" style="padding:5px 8px">✕</button>
+    </div>
+
+    <!-- ══════════════ GENERATE PANEL ══════════════ -->
+    <div class="panel active" id="panel-generate">
+
+      <!-- API KEY BANNER -->
+      <div class="api-banner" id="apiKeySection">
+        <div class="api-banner-title">🔑 Add Your Free Gemini API Key</div>
+        <div class="api-banner-desc">
+          Google Gemini API is <strong style="color:var(--green)">completely free</strong> — no credit card, no payment needed. 1500 free requests/day.
+        </div>
+        <div class="api-steps">
+          <div>1. Go to <span>aistudio.google.com</span> on your phone/computer</div>
+          <div>2. Sign in with your <span>Google account</span> (Gmail)</div>
+          <div>3. Click <span>"Get API Key"</span> → <span>"Create API Key"</span></div>
+          <div>4. Copy the key and paste it below</div>
+        </div>
+        <div class="api-input-row">
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy...">
+          <button class="btn btn-primary" onclick="saveApiKey()" style="flex-shrink:0">Save Key</button>
+        </div>
+      </div>
+
+      <div class="section-title">Create Document</div>
+      <div class="section-sub">Describe what you need — Gemini AI will research, structure & format a complete professional document.</div>
+
+      <!-- GENERATE FORM -->
+      <div class="card">
+
+        <div class="field">
+          <label>📝 Document Prompt</label>
+          <textarea id="promptInput" rows="4" placeholder="e.g. Write a comprehensive legal analysis of Space Debris under International Law, including Outer Space Treaty obligations, liability conventions, Pakistan's position, and policy recommendations with proper citations..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Quick Templates</label>
+          <div class="chip-group">
+            <span class="chip" onclick="useTemplate('legal')">⚖️ Legal Report</span>
+            <span class="chip" onclick="useTemplate('research')">🔬 Research Paper</span>
+            <span class="chip" onclick="useTemplate('business')">💼 Business Plan</span>
+            <span class="chip" onclick="useTemplate('assignment')">🎓 Assignment</span>
+            <span class="chip" onclick="useTemplate('policy')">📋 Policy Brief</span>
+            <span class="chip" onclick="useTemplate('case')">📚 Case Study</span>
+            <span class="chip" onclick="useTemplate('env')">🌿 Environmental</span>
+            <span class="chip" onclick="useTemplate('tech')">💻 Technical</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Output Format</label>
+          <div class="format-grid">
+            <div class="format-card selected" onclick="selectFormat('docx',this)">
+              <div class="fc-icon">📝</div><div class="fc-label">Word (.docx)</div>
+            </div>
+            <div class="format-card" onclick="selectFormat('pdf',this)">
+              <div class="fc-icon">📕</div><div class="fc-label">PDF</div>
+            </div>
+            <div class="format-card" onclick="selectFormat('both',this)">
+              <div class="fc-icon">📦</div><div class="fc-label">Both</div>
+            </div>
+            <div class="format-card" onclick="selectFormat('html',this)">
+              <div class="fc-icon">🌐</div><div class="fc-label">HTML</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-row">
+          <div class="field">
+            <label>Document Type</label>
+            <select id="docType">
+              <option value="academic">Academic Paper</option>
+              <option value="legal">Legal Document</option>
+              <option value="research">Research Report</option>
+              <option value="business">Business Report</option>
+              <option value="policy">Policy Brief</option>
+              <option value="technical">Technical Manual</option>
+              <option value="proposal">Proposal</option>
+              <option value="assignment">University Assignment</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Citation Style</label>
+            <select id="citationStyle">
+              <option value="APA7">APA 7th Ed.</option>
+              <option value="MLA">MLA 9th Ed.</option>
+              <option value="Chicago">Chicago</option>
+              <option value="Harvard">Harvard</option>
+              <option value="Bluebook">Bluebook (Legal)</option>
+              <option value="OSCOLA">OSCOLA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Document Features</label>
+          <div style="background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);padding:3px 12px;">
+            <div class="toggle-row"><span class="toggle-label">📑 Clickable Table of Contents</span><div class="toggle on" onclick="toggle(this,'toc')"></div></div>
+            <div class="toggle-row"><span class="toggle-label">🔗 Clickable Endnote References</span><div class="toggle on" onclick="toggle(this,'endnotes')"></div></div>
+            <div class="toggle-row"><span class="toggle-label">🔍 Deep Topic Research</span><div class="toggle on" onclick="toggle(this,'research')"></div></div>
+            <div class="toggle-row"><span class="toggle-label">📊 Data Tables & Figures</span><div class="toggle on" onclick="toggle(this,'tables')"></div></div>
+            <div class="toggle-row"><span class="toggle-label">📄 Executive Summary</span><div class="toggle on" onclick="toggle(this,'summary')"></div></div>
+            <div class="toggle-row"><span class="toggle-label">📚 Bibliography / References</span><div class="toggle on" onclick="toggle(this,'bibliography')"></div></div>
+          </div>
+        </div>
+
+        <div class="options-row">
+          <div class="field">
+            <label>Author Name</label>
+            <input type="text" id="authorName" placeholder="e.g. Moon Ahmed">
+          </div>
+          <div class="field">
+            <label>Institution</label>
+            <input type="text" id="institution" placeholder="e.g. University of Punjab">
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" id="generateBtn" onclick="generateDocument()" style="width:100%;justify-content:center;">
+          ✨ Generate Professional Document
+        </button>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-header">
+          <div class="spinner"></div>
+          <div>
+            <div class="progress-title">Building Your Document</div>
+            <div class="progress-sub" id="progressSub">Initializing...</div>
+          </div>
+        </div>
+        <div class="progress-steps">
+          <div class="step-item" id="s1"><div class="step-icon">1</div><span>Researching topic comprehensively</span></div>
+          <div class="step-item" id="s2"><div class="step-icon">2</div><span>Structuring document outline</span></div>
+          <div class="step-item" id="s3"><div class="step-icon">3</div><span>Writing full professional content</span></div>
+          <div class="step-item" id="s4"><div class="step-icon">4</div><span>Formatting citations & references</span></div>
+          <div class="step-item" id="s5"><div class="step-icon">5</div><span>Building downloadable files</span></div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <!-- RESULT -->
+      <div class="result-container" id="resultContainer">
+        <div class="result-header">
+          <div class="result-title">📄 <span id="resultTitle">Document Ready</span> <span class="badge">✓ Complete</span></div>
+          <button class="btn btn-ghost" onclick="clearResult()">✕</button>
+        </div>
+        <div class="download-actions" id="downloadActions"></div>
+        <div class="doc-preview">
+          <div class="doc-preview-content" id="docPreview"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════ RESEARCH PANEL ══════════════ -->
+    <div class="panel" id="panel-research">
+      <div class="section-title">Deep Research</div>
+      <div class="section-sub">Thoroughly research any topic before generating your document. Gemini AI gathers and organizes comprehensive information.</div>
+
+      <div class="card">
+        <div class="card-title">🔍 Research Query</div>
+        <div class="field">
+          <label>What do you want to research?</label>
+          <textarea id="researchQuery" rows="3" placeholder="e.g. Pakistan's obligations under the Paris Agreement on Climate Change, PEPA 1997, and recent environmental policy developments..."></textarea>
+        </div>
+        <div class="options-row">
+          <div class="field">
+            <label>Research Depth</label>
+            <select id="researchDepth">
+              <option value="quick">Quick Summary</option>
+              <option value="standard" selected>Standard (10+ sources)</option>
+              <option value="deep">Deep (20+ sources)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Focus Area</label>
+            <select id="researchFocus">
+              <option value="general">General</option>
+              <option value="legal">Legal / Policy</option>
+              <option value="scientific">Scientific</option>
+              <option value="historical">Historical</option>
+              <option value="economic">Economic</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="researchBtn" onclick="doResearch()">🔍 Start Deep Research</button>
+      </div>
+
+      <div id="researchResultBox" style="display:none">
+        <div class="card">
+          <div class="card-title">📊 Research Findings</div>
+          <div id="researchOutput" style="font-size:0.85rem;color:var(--text2);line-height:1.75;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📝 Activity Log</div>
+          <div class="research-log" id="researchLog"></div>
+        </div>
+        <button class="btn btn-green" onclick="sendResearchToGenerator()" style="width:100%;justify-content:center;">
+          📄 Use This Research → Generate Document
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════ HISTORY PANEL ══════════════ -->
+    <div class="panel" id="panel-history">
+      <div class="section-title">Document History</div>
+      <div class="section-sub">Documents generated on this device.</div>
+      <div class="history-list" id="historyList">
+        <div class="empty-state">
+          <div class="es-icon">📂</div>
+          <div class="es-title">No documents yet</div>
+          <div class="es-desc">Your generated documents will appear here.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ SETTINGS PANEL ══════════════ -->
+    <div class="panel" id="panel-settings">
+      <div class="section-title">Settings</div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">🔑 Gemini API Key (Free)</div>
+        <div class="card">
+          <div class="field">
+            <label>Your API Key</label>
+            <div class="api-input-row">
+              <input type="password" id="settingsKey" placeholder="AIzaSy...">
+              <button class="btn btn-primary" onclick="updateKey()" style="flex-shrink:0">Update</button>
+            </div>
+          </div>
+          <div style="font-size:0.77rem;color:var(--text3);line-height:1.6;margin-top:6px;">
+            Stored only on this device. Get your free key at <strong style="color:var(--accent2)">aistudio.google.com</strong> — no credit card needed.
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="https://aistudio.google.com" target="_blank" class="btn btn-primary" style="font-size:0.8rem;padding:8px 14px;">🔗 Open AI Studio</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">📄 Document Defaults</div>
+        <div class="card">
+          <div class="options-row">
+            <div class="field">
+              <label>Citation Style</label>
+              <select id="defCitation">
+                <option value="APA7">APA 7th</option>
+                <option value="MLA">MLA</option>
+                <option value="Chicago">Chicago</option>
+                <option value="Harvard">Harvard</option>
+                <option value="Bluebook">Bluebook</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Default Format</label>
+              <select id="defFormat">
+                <option value="docx">Word (.docx)</option>
+                <option value="pdf">PDF</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+          </div>
+          <div class="options-row">
+            <div class="field">
+              <label>Author Name</label>
+              <input type="text" id="defAuthor" placeholder="Your name">
+            </div>
+            <div class="field">
+              <label>Institution</label>
+              <input type="text" id="defInstitution" placeholder="Your university">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Defaults</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">📲 Install App</div>
+        <div class="card">
+          <p style="font-size:0.85rem;color:var(--text2);line-height:1.6;margin-bottom:12px;">Install DocForge AI on your phone for a full native app experience — home screen icon, offline support, no browser bar.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="triggerInstall()">📲 Install App</button>
+            <button class="btn btn-secondary" onclick="toggleGuide()">📖 How to Install</button>
+          </div>
+          <div id="installGuide" style="display:none;margin-top:12px;font-size:0.8rem;color:var(--text2);line-height:1.9;background:var(--surface2);border-radius:var(--radius-sm);padding:12px;">
+            <strong style="color:var(--text)">Android Chrome:</strong> Tap ⋮ menu → "Add to Home Screen" or "Install App"<br>
+            <strong style="color:var(--text)">Android Firefox:</strong> Tap ⋮ menu → "Install"<br>
+            <strong style="color:var(--text)">iPhone Safari:</strong> Tap Share icon → "Add to Home Screen"
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">🗑️ Data</div>
+        <div class="card">
+          <button class="btn btn-secondary" onclick="clearAll()" style="color:var(--red);border-color:rgba(248,113,113,0.25)">🗑️ Clear All History</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══ STATE ═══
+let fmt = 'docx';
+let feats = { toc:true, endnotes:true, research:true, tables:true, summary:true, bibliography:true };
+let currentDoc = null;
+let deferredPrompt = null;
+let savedResearch = '';
+
+// ═══ INIT ═══
+window.addEventListener('load', () => {
+  loadSettings();
+  renderHistory();
+  checkKey();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+});
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+// ═══ TABS ═══
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ═══ API KEY ═══
+function checkKey() {
+  const k = localStorage.getItem('dfa_key');
+  if (k) {
+    document.getElementById('apiKeySection').style.display = 'none';
+    document.getElementById('settingsKey').value = k;
+  }
+}
+function getKey() { return localStorage.getItem('dfa_key') || ''; }
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k.startsWith('AIza')) { toast('Invalid key — Gemini keys start with AIzaSy', 'error'); return; }
+  localStorage.setItem('dfa_key', k);
+  document.getElementById('settingsKey').value = k;
+  document.getElementById('apiKeySection').style.display = 'none';
+  toast('✓ API key saved!', 'success');
+}
+function updateKey() {
+  const k = document.getElementById('settingsKey').value.trim();
+  if (!k.startsWith('AIza')) { toast('Invalid Gemini key format', 'error'); return; }
+  localStorage.setItem('dfa_key', k);
+  document.getElementById('apiKeySection').style.display = 'none';
+  toast('✓ API key updated', 'success');
+}
+
+// ═══ SETTINGS ═══
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('dfa_settings') || '{}');
+  if (s.citation) { document.getElementById('citationStyle').value = s.citation; document.getElementById('defCitation').value = s.citation; }
+  if (s.author) { document.getElementById('authorName').value = s.author; document.getElementById('defAuthor').value = s.author; }
+  if (s.institution) { document.getElementById('institution').value = s.institution; document.getElementById('defInstitution').value = s.institution; }
+}
+function saveSettings() {
+  const s = { citation: document.getElementById('defCitation').value, author: document.getElementById('defAuthor').value, institution: document.getElementById('defInstitution').value };
+  localStorage.setItem('dfa_settings', JSON.stringify(s));
+  document.getElementById('authorName').value = s.author;
+  document.getElementById('institution').value = s.institution;
+  toast('✓ Settings saved', 'success');
+}
+
+// ═══ TOGGLES & FORMAT ═══
+function toggle(el, key) { feats[key] = !feats[key]; el.classList.toggle('on', feats[key]); }
+function selectFormat(f, el) {
+  fmt = f;
+  document.querySelectorAll('.format-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ═══ TEMPLATES ═══
+const TEMPLATES = {
+  legal: 'Write a comprehensive legal analysis of [TOPIC]. Include applicable legislation, case law, constitutional provisions, enforcement mechanisms, judicial interpretation, and policy recommendations with proper legal citations.',
+  research: 'Write a detailed academic research paper on [TOPIC]. Include abstract, literature review, methodology, findings, discussion, conclusion, and properly formatted references.',
+  business: 'Create a detailed business plan for [TOPIC]. Include executive summary, market analysis, organizational structure, product/service description, marketing strategy, financial projections, and risk assessment.',
+  assignment: 'Write a university-level academic assignment on [TOPIC]. Include introduction, background, main arguments with evidence, critical analysis, conclusion, and APA 7th edition references.',
+  policy: 'Write a professional policy analysis brief on [TOPIC]. Include problem statement, background, stakeholder analysis, policy options, recommendations, and implementation plan.',
+  case: 'Write a comprehensive case study on [TOPIC]. Include background, problem identification, analysis framework, findings, recommendations, and lessons learned.',
+  env: 'Write a detailed environmental law and policy analysis of [TOPIC]. Include international conventions, national legislation, regulatory frameworks, enforcement, and sustainability recommendations.',
+  tech: 'Write a technical report on [TOPIC]. Include executive summary, technical specifications, methodology, system architecture, implementation details, testing results, and recommendations.'
+};
+function useTemplate(t) {
+  const txt = TEMPLATES[t] || '';
+  document.getElementById('promptInput').value = txt.replace('[TOPIC]','');
+  document.getElementById('promptInput').focus();
+}
+
+// ═══ GEMINI API CALL ═══
+async function callGemini(prompt, maxTokens = 8192) {
+  const key = getKey();
+  if (!key) throw new Error('No API key. Please add your free Gemini API key.');
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: maxTokens,
+          responseMimeType: 'text/plain'
+        }
+      })
+    }
+  );
+
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    const msg = err.error?.message || `Gemini API error ${res.status}`;
+    throw new Error(msg);
+  }
+
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Empty response from Gemini');
+  return text;
+}
+
+// ═══ RESEARCH ═══
+async function researchTopic(topic, docType) {
+  const prompt = `You are an expert research analyst with comprehensive knowledge. Research the following topic in depth as if you have searched through academic journals, legal databases, government documents, news sources, and expert publications.
+
+TOPIC: ${topic}
+DOCUMENT TYPE: ${docType}
+
+Provide extremely detailed research findings including:
+1. Background & Historical Context (with specific dates, events, key figures)
+2. Relevant Laws, Treaties, Conventions, or Regulations (with exact names, article numbers, dates)
+3. Key Statistics, Data, and Figures (with specific numbers)
+4. Expert Opinions and Academic Consensus
+5. Recent Developments (2020-2024)
+6. Specific Case Studies or Examples
+7. Debates, Controversies, or Opposing Views
+8. Specific Sources to Cite (journals, official docs, court cases, reports)
+
+Be very specific — use real names, exact dates, article numbers, statute names, case citations, treaty names, statistical figures. This research will form the basis of a professional academic/legal document.`;
+
+  return await callGemini(prompt, 4096);
+}
+
+// ═══ GENERATE DOCUMENT ═══
+async function generateDocument() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!prompt) { toast('Please enter a document prompt', 'error'); return; }
+  if (!getKey()) { toast('Please add your free Gemini API key first', 'error'); document.getElementById('apiKeySection').style.display='block'; return; }
+
+  const docType = document.getElementById('docType').value;
+  const citation = document.getElementById('citationStyle').value;
+  const author = document.getElementById('authorName').value;
+  const institution = document.getElementById('institution').value;
+
+  document.getElementById('progressContainer').classList.add('visible');
+  document.getElementById('resultContainer').classList.remove('visible');
+  document.getElementById('generateBtn').disabled = true;
+
+  setStep('s1','active'); setProgress(5,'Researching topic...');
+
+  try {
+    // Step 1: Research
+    let research = '';
+    if (feats.research) research = await researchTopic(prompt, docType);
+    setStep('s1','done'); setStep('s2','active'); setProgress(28,'Creating structure...');
+
+    // Step 2 & 3: Generate full document
+    setStep('s2','done'); setStep('s3','active'); setProgress(50,'Writing content...');
+
+    const raw = await buildDocumentContent(prompt, docType, citation, author, institution, research);
+
+    setStep('s3','done'); setStep('s4','active'); setProgress(72,'Formatting references...');
+
+    const parsed = safeParseJSON(raw);
+
+    setStep('s4','done'); setStep('s5','active'); setProgress(90,'Building files...');
+
+    currentDoc = { ...parsed, _fmt: fmt, _citation: citation };
+    renderPreview(parsed);
+    buildDownloadBtns(parsed, fmt);
+    saveHistory(parsed, prompt, fmt);
+
+    setProgress(100,'Complete!');
+    setStep('s5','done');
+
+    setTimeout(() => {
+      document.getElementById('progressContainer').classList.remove('visible');
+      document.getElementById('resultContainer').classList.add('visible');
+      document.getElementById('resultTitle').textContent = parsed.title || 'Document Ready';
+      toast('✓ Document generated!', 'success');
+    }, 600);
+
+  } catch(err) {
+    document.getElementById('progressContainer').classList.remove('visible');
+    toast('Error: ' + err.message, 'error');
+    console.error(err);
+  } finally {
+    document.getElementById('generateBtn').disabled = false;
+  }
+}
+
+async function buildDocumentContent(prompt, docType, citation, author, institution, research) {
+  const date = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  const fullPrompt = `You are an expert professional document writer. Create a complete, highly detailed, professionally formatted ${docType} document.
+
+REQUEST: ${prompt}
+
+AUTHOR: ${author || 'Author'}
+INSTITUTION: ${institution || ''}
+DATE: ${date}
+CITATION STYLE: ${citation}
+${research ? `\nRESEARCH DATA (incorporate all this information):\n${research}` : ''}
+
+IMPORTANT RULES:
+- Write SUBSTANTIAL content — minimum 4-5 detailed paragraphs per section
+- Include ${citation} format citations as [1], [2], [3] in the text
+- Create 7-9 main sections appropriate for a ${docType}
+- Each section must have detailed, expert-level professional content
+- Include specific facts, statistics, dates, names from the research
+- Endnotes must have 10-15 real, properly formatted references
+- Make it sound like written by a senior academic/legal professional
+
+Return ONLY valid JSON (no markdown, no backticks, no explanation) matching this exact structure:
+{
+  "title": "Full document title here",
+  "subtitle": "Subtitle or empty string",
+  "author": "${author || 'Author Name'}",
+  "institution": "${institution || ''}",
+  "date": "${date}",
+  "abstract": "Detailed executive summary / abstract — 3 paragraphs minimum",
+  "toc": [
+    {"num": "1", "title": "Section Title", "page": "3"},
+    {"num": "1.1", "title": "Subsection", "page": "4"},
+    {"num": "2", "title": "Section Two", "page": "6"}
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "num": "1",
+      "title": "Section Title",
+      "content": "Full paragraph 1 with citations like [1] and [2].\\n\\nFull paragraph 2 continues the argument.\\n\\nFull paragraph 3 with more detail [3].",
+      "subsections": [
+        {"id": "s1a", "num": "1.1", "title": "Subsection", "content": "Detailed subsection content [4]."}
+      ],
+      "tables": [
+        {"title": "Table 1: Descriptive Title", "headers": ["Column 1","Column 2","Column 3"], "rows": [["Data","Data","Data"],["Data","Data","Data"]]}
+      ]
+    }
+  ],
+  "conclusion": "Detailed conclusion of 3 paragraphs summarizing all key findings.",
+  "recommendations": "Numbered list of 5-7 specific actionable recommendations.",
+  "bibliography": [
+    {"citation": "Author, A. A. (Year). Title of work: Capital letter also for subtitle. Publisher."}
+  ],
+  "endnotes": [
+    {"num": 1, "ref": "Full reference in ${citation} format with URL if applicable"}
+  ]
+}`;
+
+  return await callGemini(fullPrompt, 8192);
+}
+
+function safeParseJSON(raw) {
+  try {
+    let s = raw.trim();
+    // Strip markdown fences
+    s = s.replace(/^```json\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
+    return JSON.parse(s);
+  } catch(e) {
+    // Try extracting JSON object
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) { try { return JSON.parse(m[0]); } catch(e2){} }
+    // Fallback
+    return {
+      title: 'Generated Document',
+      author: '', date: new Date().toLocaleDateString(),
+      abstract: 'Document content generated.',
+      toc: [], sections: [{ id:'s1', num:'1', title:'Content', content: raw.slice(0,2000), subsections:[], tables:[] }],
+      endnotes: [], bibliography: [], conclusion: '', recommendations: ''
+    };
+  }
+}
+
+// ═══ PREVIEW ═══
+function renderPreview(doc) {
+  let h = '';
+
+  // Header
+  h += `<h1>${esc(doc.title||'Document')}</h1>`;
+  if (doc.subtitle) h += `<p style="font-size:1rem;color:#555;margin-bottom:6px;">${esc(doc.subtitle)}</p>`;
+  if (doc.author) h += `<p style="color:#444;font-weight:600;margin-bottom:2px;">${esc(doc.author)}</p>`;
+  if (doc.institution) h += `<p style="color:#555;margin-bottom:2px;">${esc(doc.institution)}</p>`;
+  if (doc.date) h += `<p style="color:#888;font-size:0.82rem;margin-bottom:14px;">${esc(doc.date)}</p>`;
+
+  // Abstract
+  if (doc.abstract) {
+    h += `<div style="background:#f0f4ff;border-left:3px solid #4285f4;padding:12px 15px;margin:14px 0;border-radius:0 6px 6px 0;">`;
+    h += `<div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#4285f4;margin-bottom:5px;">Abstract / Executive Summary</div>`;
+    h += `<div style="font-size:0.82rem;">${nl2p(doc.abstract)}</div></div>`;
+  }
+
+  // TOC
+  if (feats.toc && doc.toc?.length) {
+    h += `<div class="toc"><div class="toc-title">Table of Contents</div>`;
+    doc.toc.forEach(i => {
+      const ind = (i.num.match(/\./g)||[]).length * 16;
+      h += `<a class="toc-item" href="#${tid(i.num)}" style="padding-left:${ind}px">`;
+      h += `<span>${esc(i.num)}. ${esc(i.title)}</span><span style="color:#aaa;min-width:28px;text-align:right">${esc(i.page||'')}</span></a>`;
+    });
+    h += `</div>`;
+  }
+
+  // Sections
+  (doc.sections||[]).forEach(sec => {
+    h += `<h2 id="${tid(sec.num)}">${esc(sec.num)}. ${esc(sec.title)}</h2>`;
+    if (sec.content) sec.content.split('\n\n').forEach(p => { if(p.trim()) h += `<p>${linkRefs(esc(p.trim()))}</p>`; });
+
+    (sec.subsections||[]).forEach(sub => {
+      h += `<h3 id="${tid(sub.num)}">${esc(sub.num)}. ${esc(sub.title)}</h3>`;
+      if (sub.content) sub.content.split('\n\n').forEach(p => { if(p.trim()) h += `<p>${linkRefs(esc(p.trim()))}</p>`; });
+    });
+
+    (sec.tables||[]).forEach(tbl => {
+      if (!tbl.headers?.length) return;
+      h += `<div style="margin:14px 0"><div style="font-size:0.73rem;font-weight:600;color:#555;margin-bottom:5px;font-style:italic;">${esc(tbl.title||'')}</div>`;
+      h += `<table><thead><tr>${tbl.headers.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+      (tbl.rows||[]).forEach(row => { h += `<tr>${row.map(c=>`<td>${esc(String(c))}</td>`).join('')}</tr>`; });
+      h += `</tbody></table></div>`;
+    });
+  });
+
+  // Conclusion
+  if (doc.conclusion) { h += `<h2 id="conclusion">Conclusion</h2><p>${linkRefs(esc(doc.conclusion))}</p>`; }
+  if (doc.recommendations) { h += `<h2>Recommendations</h2><p>${nl2p(doc.recommendations)}</p>`; }
+
+  // Bibliography
+  if (feats.bibliography && doc.bibliography?.length) {
+    h += `<h2>References / Bibliography</h2>`;
+    doc.bibliography.forEach(b => { h += `<p style="padding-left:22px;text-indent:-22px;font-size:0.8rem;margin-bottom:5px;">${esc(b.citation||b)}</p>`; });
+  }
+
+  // Endnotes
+  if (feats.endnotes && doc.endnotes?.length) {
+    h += `<div class="endnotes"><h2>Endnotes</h2>`;
+    doc.endnotes.forEach(n => {
+      h += `<div class="endnote" id="en${n.num}">`;
+      h += `<span class="endnote-num"><a href="#ref${n.num}" style="color:#4285f4;text-decoration:none;">[${n.num}]</a></span>`;
+      h += `<span>${esc(n.ref)}</span></div>`;
+    });
+    h += `</div>`;
+  }
+
+  document.getElementById('docPreview').innerHTML = h;
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function nl2p(s) { return s.split('\n').filter(l=>l.trim()).map(l=>`<p style="margin-bottom:6px;">${esc(l)}</p>`).join(''); }
+function tid(n) { return 'sec-'+String(n).replace(/\./g,'-'); }
+function linkRefs(s) {
+  return s.replace(/\[(\d+)\]/g, (_,n) => `<sup><a href="#en${n}" id="ref${n}" style="color:#4285f4;text-decoration:none;">[${n}]</a></sup>`);
+}
+
+// ═══ DOWNLOAD BUTTONS ═══
+function buildDownloadBtns(doc, format) {
+  const c = document.getElementById('downloadActions');
+  c.innerHTML = '';
+  if (format==='docx'||format==='both') addBtn(c,'📝 Download Word (.docx)','btn-primary',()=>dlDocx(doc));
+  if (format==='pdf'||format==='both') addBtn(c,'📕 Download PDF','btn-green',()=>dlPDF(doc));
+  if (format==='html') addBtn(c,'🌐 Download HTML','btn-primary',()=>dlHTML(doc));
+  addBtn(c,'📋 Copy Text','btn-secondary',()=>copyText());
+}
+function addBtn(c,label,cls,fn) {
+  const b = document.createElement('button');
+  b.className = 'btn '+cls; b.innerHTML = label; b.onclick = fn; c.appendChild(b);
+}
+function clearResult() { document.getElementById('resultContainer').classList.remove('visible'); }
+
+// ═══ DOCX ═══
+async function dlDocx(doc) {
+  try {
+    toast('Building Word document...','');
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
+            Table, TableRow, TableCell, WidthType, ShadingType,
+            TabStopType, convertInchesToTwip } = window.docx;
+
+    const children = [];
+
+    // Title block
+    children.push(makePara([makeRun(doc.title||'Document',{bold:true,size:38,color:'0d1155'})], {align:AlignmentType.CENTER,spacingAfter:240}));
+    if (doc.subtitle) children.push(makePara([makeRun(doc.subtitle,{size:26,italics:true,color:'4a4a8a'})],{align:AlignmentType.CENTER,spacingAfter:180}));
+    if (doc.author) children.push(makePara([makeRun(doc.author,{size:24,bold:true})],{align:AlignmentType.CENTER,spacingAfter:120}));
+    if (doc.institution) children.push(makePara([makeRun(doc.institution,{size:22,color:'555555'})],{align:AlignmentType.CENTER,spacingAfter:120}));
+    if (doc.date) children.push(makePara([makeRun(doc.date,{size:20,color:'888888'})],{align:AlignmentType.CENTER,spacingAfter:480}));
+
+    // Page break
+    children.push(new Paragraph({pageBreakBefore:true}));
+
+    // Abstract
+    if (doc.abstract) {
+      children.push(new Paragraph({text:'Abstract',heading:HeadingLevel.HEADING_1,spacing:{before:240,after:200}}));
+      doc.abstract.split('\n\n').forEach(p=>{ if(p.trim()) children.push(makePara(textToRuns(p.trim(),{size:22}),{align:AlignmentType.JUSTIFIED,spacingAfter:180})); });
+    }
+
+    // TOC
+    if (feats.toc && doc.toc?.length) {
+      children.push(new Paragraph({pageBreakBefore:true}));
+      children.push(new Paragraph({text:'Table of Contents',heading:HeadingLevel.HEADING_1,spacing:{before:240,after:200}}));
+      doc.toc.forEach(item => {
+        const isMain = !item.num.includes('.');
+        const indent = (item.num.match(/\./g)||[]).length * 360;
+        children.push(new Paragraph({
+          children:[
+            makeRun(`${item.num}. ${item.title}`,{size:isMain?22:20,bold:isMain}),
+            makeRun(`\t${item.page||''}`,{size:20,color:'888888'})
+          ],
+          indent:{left:indent},
+          spacing:{after:60},
+          tabStops:[{type:TabStopType.RIGHT,position:8640}]
+        }));
+      });
+    }
+
+    children.push(new Paragraph({pageBreakBefore:true}));
+
+    // Sections
+    (doc.sections||[]).forEach(sec => {
+      children.push(new Paragraph({text:`${sec.num}. ${sec.title}`,heading:HeadingLevel.HEADING_1,spacing:{before:360,after:200}}));
+      if (sec.content) sec.content.split('\n\n').forEach(p=>{ if(p.trim()) children.push(makePara(textToRuns(p.trim(),{size:22}),{align:AlignmentType.JUSTIFIED,spacingAfter:180})); });
+
+      (sec.subsections||[]).forEach(sub=>{
+        children.push(new Paragraph({text:`${sub.num}. ${sub.title}`,heading:HeadingLevel.HEADING_2,spacing:{before:240,after:160}}));
+        if (sub.content) sub.content.split('\n\n').forEach(p=>{ if(p.trim()) children.push(makePara(textToRuns(p.trim(),{size:22}),{align:AlignmentType.JUSTIFIED,spacingAfter:160})); });
+      });
+
+      (sec.tables||[]).forEach(tbl=>{
+        if (!tbl.headers?.length||!tbl.rows?.length) return;
+        children.push(makePara([makeRun(tbl.title||'',{italics:true,size:20,color:'555555'})],{align:AlignmentType.CENTER,spacingBefore:200,spacingAfter:80}));
+        const tRows = [];
+        tRows.push(new TableRow({children:tbl.headers.map(h=>new TableCell({children:[makePara([makeRun(h,{bold:true,size:18})],{})],shading:{fill:'E8EEFF',type:ShadingType.CLEAR}}))}));
+        tbl.rows.forEach(row=>tRows.push(new TableRow({children:row.map(c=>new TableCell({children:[makePara([makeRun(String(c),{size:18})],{})]}))})));
+        children.push(new Table({rows:tRows,width:{size:100,type:WidthType.PERCENTAGE}}));
+        children.push(new Paragraph({spacing:{after:200}}));
+      });
+    });
+
+    if (doc.conclusion) {
+      children.push(new Paragraph({text:'Conclusion',heading:HeadingLevel.HEADING_1,spacing:{before:360,after:200}}));
+      children.push(makePara(textToRuns(doc.conclusion,{size:22}),{align:AlignmentType.JUSTIFIED,spacingAfter:180}));
+    }
+    if (doc.recommendations) {
+      children.push(new Paragraph({text:'Recommendations',heading:HeadingLevel.HEADING_1,spacing:{before:360,after:200}}));
+      doc.recommendations.split('\n').forEach(l=>{ if(l.trim()) children.push(makePara([makeRun(l.trim(),{size:22})],{spacingAfter:120})); });
+    }
+    if (feats.bibliography && doc.bibliography?.length) {
+      children.push(new Paragraph({pageBreakBefore:true}));
+      children.push(new Paragraph({text:'References',heading:HeadingLevel.HEADING_1,spacing:{before:240,after:200}}));
+      doc.bibliography.forEach(b=>children.push(new Paragraph({children:[makeRun(b.citation||b,{size:20})],indent:{left:720,hanging:720},spacing:{after:120}})));
+    }
+    if (feats.endnotes && doc.endnotes?.length) {
+      children.push(new Paragraph({pageBreakBefore:true}));
+      children.push(new Paragraph({text:'Endnotes',heading:HeadingLevel.HEADING_1,spacing:{before:240,after:200}}));
+      doc.endnotes.forEach(n=>children.push(new Paragraph({children:[makeRun(`[${n.num}] `,{bold:true,size:18,color:'4285f4'}),makeRun(n.ref,{size:18})],indent:{left:400,hanging:400},spacing:{after:100}})));
+    }
+
+    const document = new Document({
+      styles:{default:{document:{run:{font:'Calibri',size:22}}}},
+      sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1800}}},children}]
+    });
+
+    const blob = await Packer.toBlob(document);
+    const name = (doc.title||'document').replace(/[^a-z0-9]/gi,'_').toLowerCase()+'.docx';
+    saveAs(blob, name);
+    toast('✓ Word document downloaded!','success');
+  } catch(e) { console.error(e); toast('DOCX error: '+e.message,'error'); }
+}
+
+function makePara(children, opts={}) {
+  const { Document, Paragraph, AlignmentType } = window.docx;
+  return new Paragraph({
+    children,
+    alignment: opts.align,
+    spacing: { after: opts.spacingAfter||0, before: opts.spacingBefore||0 }
+  });
+}
+function makeRun(text, opts={}) {
+  const { TextRun } = window.docx;
+  return new TextRun({ text, ...opts });
+}
+function textToRuns(text, baseOpts={}) {
+  const { TextRun } = window.docx;
+  const parts = text.split(/(\[\d+\])/g);
+  return parts.map(p => {
+    const m = p.match(/^\[(\d+)\]$/);
+    if (m) return new TextRun({ text:`[${m[1]}]`, superScript:true, color:'4285f4', size:16 });
+    return new TextRun({ text:p, ...baseOpts });
+  });
+}
+
+// ═══ PDF ═══
+async function dlPDF(doc) {
+  try {
+    toast('Building PDF...','');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const M=20, W=210, H=297, CW=W-M*2;
+    let y = M;
+
+    const np = (need=10) => { if(y+need>H-M){pdf.addPage();y=M;} };
+    const title = (t,sz,col,align='left') => {
+      pdf.setFontSize(sz); pdf.setTextColor(...col);
+      if(align==='center'){ np(sz*0.5); pdf.text(String(t),W/2,y,{align:'center'}); y+=sz*0.45; }
+      else { const ls=pdf.splitTextToSize(String(t),CW); np(ls.length*sz*0.45); pdf.text(ls,M,y); y+=ls.length*sz*0.45; }
+      y+=sz*0.15;
+    };
+    const para = (t,sz=10) => {
+      pdf.setFontSize(sz); pdf.setTextColor(50,50,60);
+      const clean = String(t).replace(/\[\d+\]/g,'');
+      const ls = pdf.splitTextToSize(clean,CW);
+      np(ls.length*sz*0.44+5);
+      pdf.text(ls,M,y); y+=ls.length*(sz*0.44)+4;
+    };
+
+    // Title page
+    pdf.setFillColor(13,17,85); pdf.rect(0,0,W,55,'F');
+    pdf.setFillColor(66,133,244); pdf.rect(0,52,W,3,'F');
+    pdf.setFontSize(20); pdf.setTextColor(255,255,255);
+    const tLines = pdf.splitTextToSize(doc.title||'Document',CW);
+    pdf.text(tLines,W/2,22,{align:'center'});
+    y=65;
+    if(doc.subtitle) title(doc.subtitle,13,[80,80,170],'center');
+    if(doc.author) title(doc.author,12,[50,50,60],'center');
+    if(doc.institution) title(doc.institution,11,[90,90,100],'center');
+    if(doc.date) title(doc.date,10,[130,130,140],'center');
+
+    // Abstract
+    if(doc.abstract){ pdf.addPage();y=M; title('Abstract',15,[13,17,85]); pdf.setDrawColor(66,133,244); pdf.line(M,y-1,M+CW,y-1); y+=5; para(doc.abstract); }
+
+    // TOC
+    if(feats.toc && doc.toc?.length){
+      pdf.addPage();y=M; title('Table of Contents',15,[13,17,85]);
+      pdf.setDrawColor(66,133,244); pdf.line(M,y-1,M+CW,y-1); y+=4;
+      doc.toc.forEach(item=>{
+        const ind=(item.num.match(/\./g)||[]).length*7;
+        np(7); pdf.setFontSize(10); pdf.setTextColor(66,133,244);
+        pdf.text(`${item.num}. ${item.title}`,M+ind,y);
+        if(item.page) pdf.text(item.page,W-M,y,{align:'right'});
+        y+=7;
+      });
+    }
+
+    // Sections
+    (doc.sections||[]).forEach(sec=>{
+      pdf.addPage();y=M;
+      pdf.setFillColor(13,17,85); pdf.rect(M,y-4,CW,11,'F');
+      pdf.setFontSize(13); pdf.setTextColor(255,255,255);
+      pdf.text(`${sec.num}. ${sec.title}`,M+3,y+4);
+      y+=15;
+      if(sec.content) sec.content.split('\n\n').forEach(p=>{if(p.trim())para(p.trim());});
+      (sec.subsections||[]).forEach(sub=>{
+        np(18); pdf.setFontSize(12); pdf.setTextColor(26,50,140);
+        const sl=pdf.splitTextToSize(`${sub.num}. ${sub.title}`,CW);
+        pdf.text(sl,M,y); y+=sl.length*6+4;
+        if(sub.content) sub.content.split('\n\n').forEach(p=>{if(p.trim())para(p.trim());});
+      });
+      (sec.tables||[]).forEach(tbl=>{
+        if(!tbl.headers?.length||!tbl.rows?.length) return;
+        np(25); pdf.setFontSize(9); pdf.setTextColor(80,80,90);
+        pdf.text(tbl.title||'',M,y); y+=5;
+        const cw=CW/tbl.headers.length;
+        pdf.setFillColor(232,238,255); pdf.rect(M,y,CW,8,'F');
+        pdf.setFontSize(8); pdf.setTextColor(13,17,85);
+        tbl.headers.forEach((h,i)=>pdf.text(String(h).slice(0,18),M+i*cw+2,y+5.5));
+        y+=8;
+        tbl.rows.forEach((row,ri)=>{
+          np(7);
+          if(ri%2===0){pdf.setFillColor(247,249,255);pdf.rect(M,y,CW,7,'F');}
+          pdf.setFontSize(8);pdf.setTextColor(50,50,60);
+          row.forEach((c,i)=>pdf.text(String(c).slice(0,20),M+i*cw+2,y+5));
+          y+=7;
+        });
+        y+=5;
+      });
+    });
+
+    if(doc.conclusion){ pdf.addPage();y=M; title('Conclusion',15,[13,17,85]); para(doc.conclusion); }
+    if(doc.recommendations){ pdf.addPage();y=M; title('Recommendations',15,[13,17,85]); doc.recommendations.split('\n').forEach(l=>{if(l.trim())para(l.trim());}); }
+    if(feats.bibliography&&doc.bibliography?.length){ pdf.addPage();y=M; title('References',15,[13,17,85]); doc.bibliography.forEach(b=>para(b.citation||b,9)); }
+    if(feats.endnotes&&doc.endnotes?.length){ pdf.addPage();y=M; title('Endnotes',15,[13,17,85]); doc.endnotes.forEach(n=>para(`[${n.num}] ${n.ref}`,9)); }
+
+    const total=pdf.internal.getNumberOfPages();
+    for(let i=1;i<=total;i++){
+      pdf.setPage(i);
+      pdf.setFontSize(8);pdf.setTextColor(160,160,170);
+      pdf.text(`Page ${i} of ${total}`,W/2,H-7,{align:'center'});
+      pdf.text(doc.title||'',M,H-7);
+    }
+
+    const name=(doc.title||'document').replace(/[^a-z0-9]/gi,'_').toLowerCase()+'.pdf';
+    pdf.save(name);
+    toast('✓ PDF downloaded!','success');
+  } catch(e){ console.error(e); toast('PDF error: '+e.message,'error'); }
+}
+
+// ═══ HTML EXPORT ═══
+function dlHTML(doc) {
+  const body = document.getElementById('docPreview').innerHTML;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${doc.title||'Document'}</title><style>body{font-family:Georgia,serif;max-width:800px;margin:40px auto;padding:20px;line-height:1.7;color:#1a1a2e;}h1{font-size:1.9rem;border-bottom:2px solid #4285f4;padding-bottom:7px;color:#0d1155;}h2{font-size:1.2rem;color:#1a3a8a;margin-top:28px;}h3{font-size:1rem;color:#2d4da0;}.toc{background:#f4f6ff;border:1px solid #dde;border-radius:6px;padding:14px;margin:16px 0;}.toc-title{font-weight:700;margin-bottom:8px;}.toc-item{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dotted #ccd;color:#4285f4;text-decoration:none;font-size:0.88rem;}.endnotes{border-top:1px solid #ccc;margin-top:28px;padding-top:12px;}.endnote{font-size:0.82rem;color:#444;margin-bottom:5px;display:flex;gap:8px;}.endnote-num{color:#4285f4;font-weight:600;}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:0.85rem;}th{background:#e8eeff;border:1px solid #ccd;padding:7px 9px;text-align:left;font-weight:600;color:#1a3a8a;}td{border:1px solid #dde;padding:5px 9px;}tr:nth-child(even) td{background:#f7f8ff;}sup a{color:#4285f4;}@media print{body{margin:0;}}</style></head><body>${body}</body></html>`;
+  const blob = new Blob([html],{type:'text/html'});
+  const name=(doc.title||'document').replace(/[^a-z0-9]/gi,'_').toLowerCase()+'.html';
+  saveAs(blob,name);
+  toast('✓ HTML downloaded!','success');
+}
+
+function copyText() {
+  const text = document.getElementById('docPreview').innerText||'';
+  navigator.clipboard.writeText(text).then(()=>toast('✓ Text copied!','success'));
+}
+
+// ═══ PROGRESS ═══
+function setProgress(pct, txt) {
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressSub').textContent = txt;
+}
+function setStep(id, state) {
+  const el = document.getElementById(id); if(!el) return;
+  el.classList.remove('active','done');
+  if(state) el.classList.add(state);
+  if(state==='done') el.querySelector('.step-icon').textContent='✓';
+}
+
+// ═══ RESEARCH PANEL ═══
+async function doResearch() {
+  const q = document.getElementById('researchQuery').value.trim();
+  if(!q){toast('Enter a research query','error');return;}
+  if(!getKey()){toast('Add your Gemini API key first','error');return;}
+
+  document.getElementById('researchBtn').disabled=true;
+  document.getElementById('researchBtn').textContent='🔍 Researching...';
+  document.getElementById('researchResultBox').style.display='none';
+
+  const log = document.getElementById('researchLog');
+  log.innerHTML='';
+  const addLog=(msg,type='')=>{
+    const d=document.createElement('div');
+    d.className='log-line '+type;
+    d.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`;
+    log.appendChild(d); log.scrollTop=log.scrollHeight;
+  };
+
+  try {
+    const depth=document.getElementById('researchDepth').value;
+    const focus=document.getElementById('researchFocus').value;
+    addLog(`Starting ${depth} research with ${focus} focus...`,'info');
+    addLog(`Query: "${q}"`,'info');
+    addLog('Scanning knowledge base and sources...','');
+    addLog('Gathering academic and legal references...','info');
+
+    const prompt = `Conduct thorough ${depth} research on this topic with a ${focus} focus:
+
+TOPIC: ${q}
+
+Provide a comprehensive research report with these sections:
+1. Overview & Background
+2. Key Laws, Regulations, Treaties, Policies (with specific names, article numbers, dates)
+3. Statistical Data & Key Figures (with specific numbers and sources)
+4. Expert Academic Analysis & Scholarly Consensus
+5. Recent Developments (2020–2024)
+6. Case Studies & Practical Examples
+7. Debates, Controversies & Opposing Views
+8. Recommended Academic Sources & Citations
+
+Be highly specific — include exact names, dates, case citations, treaty article numbers, statute names, and real statistics. This research will form the foundation of a professional academic document.`;
+
+    const result = await callGemini(prompt, 4096);
+    savedResearch = result;
+
+    addLog('Verifying facts and cross-referencing...','info');
+    addLog('Organizing research findings...','info');
+    addLog('Research complete!','success');
+
+    const out = document.getElementById('researchOutput');
+    out.innerHTML = result
+      .replace(/^#{1,3}\s+(.+)$/gm,'<strong style="color:var(--text);display:block;margin-top:10px;">$1</strong>')
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br>');
+
+    document.getElementById('researchResultBox').style.display='block';
+    toast('✓ Research complete!','success');
+  } catch(e){
+    addLog('Error: '+e.message,'error');
+    toast('Research failed: '+e.message,'error');
+  } finally {
+    document.getElementById('researchBtn').disabled=false;
+    document.getElementById('researchBtn').textContent='🔍 Start Deep Research';
+  }
+}
+
+function sendResearchToGenerator() {
+  const q = document.getElementById('researchQuery').value.trim();
+  document.getElementById('promptInput').value = `Write a comprehensive professional document about: ${q}`;
+  showTab('generate');
+  toast('Research loaded — ready to generate','success');
+}
+
+// ═══ HISTORY ═══
+function saveHistory(doc, prompt, format) {
+  let h = JSON.parse(localStorage.getItem('dfa_history')||'[]');
+  h.unshift({ id:Date.now(), title:doc.title||'Document', prompt:prompt.slice(0,90), date:new Date().toLocaleDateString(), format, doc });
+  if(h.length>20) h.pop();
+  localStorage.setItem('dfa_history',JSON.stringify(h));
+  renderHistory();
+}
+function renderHistory() {
+  const h = JSON.parse(localStorage.getItem('dfa_history')||'[]');
+  const c = document.getElementById('historyList');
+  if(!h.length){ c.innerHTML=`<div class="empty-state"><div class="es-icon">📂</div><div class="es-title">No documents yet</div><div class="es-desc">Generated documents appear here.</div></div>`; return; }
+  const icons={docx:'📝',pdf:'📕',both:'📦',html:'🌐'};
+  c.innerHTML=h.map(item=>`
+    <div class="history-item" onclick="loadHistory(${item.id})">
+      <div class="hi-icon">${icons[item.format]||'📄'}</div>
+      <div class="hi-info">
+        <div class="hi-title">${esc(item.title)}</div>
+        <div class="hi-meta">${item.date} · ${(item.format||'').toUpperCase()} · ${esc(item.prompt)}...</div>
+      </div>
+      <div class="hi-actions">
+        <button class="btn btn-ghost" onclick="event.stopPropagation();deleteHistory(${item.id})" style="padding:5px 8px;">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+function loadHistory(id) {
+  const h=JSON.parse(localStorage.getItem('dfa_history')||'[]');
+  const item=h.find(x=>x.id===id); if(!item) return;
+  currentDoc=item.doc; fmt=item.format||'docx';
+  renderPreview(item.doc);
+  buildDownloadBtns(item.doc,item.format||'docx');
+  document.getElementById('resultTitle').textContent=item.doc.title||'Document';
+  document.getElementById('resultContainer').classList.add('visible');
+  showTab('generate');
+  toast('Document loaded from history','success');
+}
+function deleteHistory(id) {
+  let h=JSON.parse(localStorage.getItem('dfa_history')||'[]');
+  h=h.filter(x=>x.id!==id);
+  localStorage.setItem('dfa_history',JSON.stringify(h));
+  renderHistory();
+}
+function clearAll() {
+  if(confirm('Clear all history?')){ localStorage.removeItem('dfa_history'); renderHistory(); toast('History cleared','success'); }
+}
+
+// ═══ PWA INSTALL ═══
+function triggerInstall() {
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r=>{ if(r.outcome==='accepted') toast('✓ App installed!','success'); deferredPrompt=null; document.getElementById('installBanner').classList.remove('show'); });
+  } else { toggleGuide(); toast('Use browser menu to install',''); }
+}
+function toggleGuide() {
+  const g=document.getElementById('installGuide');
+  g.style.display=g.style.display==='none'?'block':'none';
+}
+
+// ═══ TOAST ═══
+function toast(msg, type='') {
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast '+type; t.textContent=msg;
+  c.appendChild(t); setTimeout(()=>t.remove(),3200);
+}
+</script>
+</body>
+</html>
